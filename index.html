@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WBSEDCL DM-R Bill Calculator</title>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --secondary-color: #f4f7f6;
+            --accent-color: #28a745;
+            --text-color: #333;
+            --border-color: #ddd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #666;
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 0.9em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #004085;
+        }
+
+        .result-box {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-left: 5px solid var(--primary-color);
+            border-radius: 4px;
+            display: none;
+        }
+
+        .result-box h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        td {
+            padding: 8px 0;
+            font-size: 0.95rem;
+        }
+
+        td:last-child {
+            text-align: right;
+            font-weight: bold;
+        }
+
+        .subsidy-text {
+            color: var(--accent-color);
+        }
+
+        .total-row {
+            border-top: 2px solid var(--text-color);
+            font-size: 1.1rem !important;
+            color: #d9534f;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>WBSEDCL Bill Calculator</h2>
+    <p class="subtitle">Domestic (Rural) - Rate A (DM-R) | Quarterly Assessment</p>
+    
+    <div class="form-group">
+        <label for="units">Consumed Units (Quarterly kWh):</label>
+        <input type="number" id="units" placeholder="e.g., 250" min="0" required>
+    </div>
+
+    <div class="form-group">
+        <label for="kva">Contract Demand (CD in kVA):</label>
+        <input type="number" id="kva" placeholder="e.g., 1" min="0" step="0.1" required>
+    </div>
+
+    <div class="form-group">
+        <label for="meterRent">Meter Rent (For 3 Months / Quarter in ₹):</label>
+        <input type="number" id="meterRent" placeholder="e.g., 30" min="0" value="30">
+    </div>
+
+    <button onclick="calculateBill()">Calculate Bill Details</button>
+
+    <div id="result" class="result-box">
+        <h3>Bill Breakdown (Quarterly)</h3>
+        <table>
+            <tr>
+                <td>Gross Energy Charge:</td>
+                <td id="grossEnergy">₹0.00</td>
+            </tr>
+            <tr>
+                <td class="subsidy-text">Govt. Energy Subsidy (-):</td>
+                <td id="energySubsidy" class="subsidy-text">₹0.00</td>
+            </tr>
+            <tr>
+                <td><strong>Net Energy Charge:</strong></td>
+                <td id="netEnergy">₹0.00</td>
+            </tr>
+            <tr>
+                <td>Gross Fixed Charge (3 months):</td>
+                <td id="grossFixed">₹0.00</td>
+            </tr>
+            <tr>
+                <td class="subsidy-text">Govt. Fixed Charge Subsidy (-):</td>
+                <td id="fixedSubsidy" class="subsidy-text">₹0.00</td>
+            </tr>
+            <tr>
+                <td><strong>Net Fixed Charge:</strong></td>
+                <td id="netFixed">₹0.00</td>
+            </tr>
+            <tr>
+                <td>Meter Rent:</td>
+                <td id="displayMeterRent">₹0.00</td>
+            </tr>
+            <tr class="total-row">
+                <td><strong>Total Estimated Bill Amount:</strong></td>
+                <td id="totalBill">₹0.00</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<script>
+    function calculateBill() {
+        const unitsInput = parseFloat(document.getElementById('units').value);
+        const kvaInput = parseFloat(document.getElementById('kva').value);
+        const meterRent = parseFloat(document.getElementById('meterRent').value) || 0;
+
+        if (isNaN(unitsInput) || isNaN(kvaInput) || unitsInput < 0 || kvaInput < 0) {
+            alert("Please enter valid positive numbers.");
+            return;
+        }
+
+        // Slab breakdown configuration based on the tariff order provided (paise to rupees)
+        const slabs = [
+            { limit: 102, rate: 5.00, subsidy: 0.90 }, // First 102
+            { limit: 78,  rate: 6.24, subsidy: 0.90 }, // Next 78
+            { limit: 120, rate: 6.89, subsidy: 0.74 }, // Next 120
+            { limit: 300, rate: 7.44, subsidy: 0.79 }, // Next 300
+            { limit: Infinity, rate: 7.61, subsidy: 0.80 } // Rest
+        ];
+
+        let remainingUnits = unitsInput;
+        let totalGrossEnergy = 0;
+        let totalEnergySubsidy = 0;
+
+        // Calculate Energy Charges
+        for (let slab of slabs) {
+            if (remainingUnits <= 0) break;
+            
+            let unitsInSlab = Math.min(remainingUnits, slab.limit);
+            totalGrossEnergy += unitsInSlab * slab.rate;
+            totalEnergySubsidy += unitsInSlab * slab.subsidy;
+            remainingUnits -= unitsInSlab;
+        }
+
+        let netEnergyCharge = totalGrossEnergy - totalEnergySubsidy;
+
+        // Fixed Charge calculations (Quarterly = 3 Months)
+        const months = 3;
+        const grossFixedRatePerKvaPerMonth = 30;
+        const fixedSubsidyRatePerKvaPerMonth = 10;
+
+        // Calculate calculated gross/subsidy based on input kVA
+        let grossFixedCharge = kvaInput * grossFixedRatePerKvaPerMonth * months;
+        let fixedChargeSubsidy = kvaInput * fixedSubsidyRatePerKvaPerMonth * months;
+
+        // Apply the ₹90 minimum floor rule for the 3-month cycle
+        if (grossFixedCharge < 90) {
+            grossFixedCharge = 90;
+            // Scale the subsidy dynamically if the floor is triggered (Maintaining the 30:10 ratio)
+            fixedChargeSubsidy = (90 / grossFixedRatePerKvaPerMonth) * fixedSubsidyRatePerKvaPerMonth;
+        }
+
+        let netFixedCharge = grossFixedCharge - fixedChargeSubsidy;
+
+        // Grand Total
+        let totalBillAmount = netEnergyCharge + netFixedCharge + meterRent;
+
+        // Render values to UI
+        document.getElementById('grossEnergy').innerText = `₹${totalGrossEnergy.toFixed(2)}`;
+        document.getElementById('energySubsidy').innerText = `₹${totalEnergySubsidy.toFixed(2)}`;
+        document.getElementById('netEnergy').innerText = `₹${netEnergyCharge.toFixed(2)}`;
+        
+        document.getElementById('grossFixed').innerText = `₹${grossFixedCharge.toFixed(2)}`;
+        document.getElementById('fixedSubsidy').innerText = `₹${fixedChargeSubsidy.toFixed(2)}`;
+        document.getElementById('netFixed').innerText = `₹${netFixedCharge.toFixed(2)}`;
+        
+        document.getElementById('displayMeterRent').innerText = `₹${meterRent.toFixed(2)}`;
+        document.getElementById('totalBill').innerText = `₹${totalBillAmount.toFixed(2)}`;
+
+        // Show the results container
+        document.getElementById('result').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
